@@ -1,0 +1,19 @@
+@startuml
+!include <C4/C4_Component>
+
+title C4 · Компоненты — ML-сервис
+skinparam defaultFontName SansSerif
+
+Container_Boundary(inference, "ML-сервис · Python / FastAPI / scikit-learn") {
+    Component(endpoint, "Обработчик классификации", "FastAPI", "Принимает текст от Сервиса ответа. Возвращает тему, оценку и версию в задачу BPMN «Определить тему сообщения».")
+    Component(version, "Загрузчик версии", "Python · S3 API · skops", "Загружает из Хранилища моделей активный пакет и проверяет его целостность")
+    Component(features, "Подготовка признаков", "Python · TF-IDF", "Маскирует идентификаторы, строит вектор символьных n-грамм из текста")
+    Component(classifier, "Классификатор темы", "scikit-learn · логистическая регрессия", "Считает тему REFUND_ETA или OTHER и оценку уверенности")
+
+    Rel_D(endpoint, version, "Получает и фиксирует\nверсию пакета")
+    Rel_D(endpoint, features, "Передаёт текст и словарь TF-IDF,\nполучает вектор признаков")
+    Rel_D(endpoint, classifier, "Передаёт вектор и веса модели,\nполучает тему и оценку")
+}
+
+SHOW_LEGEND()
+@enduml

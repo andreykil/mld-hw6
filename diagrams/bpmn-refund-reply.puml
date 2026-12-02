@@ -1,0 +1,82 @@
+@startdot
+digraph RefundReply {
+    graph [
+        layout=nop2, splines=line, outputorder=nodesfirst, bgcolor="#FFFFFF",
+        pad="0.23", fontname="Arial", fontcolor="#102439"
+    ];
+    node [fontname="Arial", fontsize=13, fontcolor="#102439", color="#3F5C78"];
+    edge [color="#36536F", penwidth=1.35, arrowsize=0.8];
+
+    // Пулы. Покупатель и продавец показаны как внешние участники.
+    node [shape=box, label="", fixedsize=true, style=filled];
+    buyer_pool     [pos="595,558", width=15.8, height=0.57, fillcolor="#EDF4FB", color="#AABFD3"];
+    assistant_pool [pos="595,336", width=15.8, height=4.94, fillcolor="#F8FBFF", color="#AABFD3"];
+    seller_pool    [pos="595,115", width=15.8, height=0.57, fillcolor="#EDF4FB", color="#AABFD3"];
+
+    node [shape=plain, fixedsize=false, style="", fontsize=14];
+    title           [pos="595,616", fontsize=23, label="BPMN · Ответ о возврате денег в чате Ozon"];
+    buyer_title     [pos="92,558", label=<<B>Покупатель</B>>];
+    assistant_title [pos="101,483", label=<<B>Ассистент<BR/>чата Ozon</B>>];
+    seller_title    [pos="82,115", label=<<B>Продавец</B>>];
+
+    // События, задачи и шлюзы раскрытого пула ассистента.
+    node [shape=circle, width=0.42, height=0.42, fixedsize=true, style=filled, fillcolor="#FFFFFF", penwidth=1.5];
+    question [pos="175,440", label="✉", fontsize=14];
+    done     [pos="1093,224", label="", penwidth=3];
+
+    node [shape=box, width=2.12, height=0.70, style="rounded,filled", penwidth=1.3];
+    classify [pos="310,440", label=<<B>Определить тему</B><BR/>сообщения<BR/><FONT POINT-SIZE="10">Вызов ML-сервиса</FONT>>, fillcolor="#DFEEFF"];
+    status   [pos="610,440", label="Запросить статус\nвозврата денег"];
+    send     [pos="924,440", width=2.40, label="Отправить покупателю\nответ по статусу"];
+    handoff  [pos="680,322", width=2.48, label="Оставить вопрос\nна ответ продавцу", fillcolor="#FFF1DA"];
+    record   [pos="924,224", width=2.42, label="Сохранить исход\nдля разметки"];
+
+    node [shape=diamond, width=0.55, height=0.55, style=filled, fillcolor="#FFFFFF", margin=0, fontsize=18];
+    score_gate  [pos="451,440", label="×"];
+    status_gate [pos="746,440", label="×"];
+    merge       [pos="924,322", label="×"];
+
+    journal [pos="668,224", shape=cylinder, width=2.25, height=0.66,
+             style=filled, fillcolor="#E9F6EE", fontsize=12, label="Журнал ответов\nи разметки"];
+
+    node [shape=plain, fixedsize=false, style="", fontsize=11, fontcolor="#284866"];
+    question_label [pos="175,409", label="Вопрос в чате"];
+    score_question [pos="451,481", label="Тема REFUND_ETA\nи p ≥ 0,85?"];
+    status_question [pos="746,475", label="Статус доступен?"];
+    finish_label [pos="1090,191", label="Исход сохранён"];
+    scope_yes [pos="502,452", label="Да"];
+    scope_no  [pos="512,356", label="Другая тема, p < 0,85,\nошибка или тайм-аут"];
+    status_yes [pos="790,452", label="Да"];
+    status_no  [pos="768,377", label="Нет"];
+    input_label [pos="264,524", label="«Когда вернутся деньги?»"];
+    reply_label [pos="1002,524", label="Ответ в чате"];
+    manual_label [pos="467,182", label="Вопрос продавцу"];
+    feedback [pos="715,177", label="Контроль качества размечает выборку для оценки и обучения"];
+    legend [pos="595,62", label="Тонкий круг — старт по сообщению  ·  Толстый круг — конец  ·  × — исключающий шлюз\nСплошная стрелка — ход процесса  ·  Штриховая — сообщение между пулами  ·  Точечная — связь с данными"];
+
+    node [shape=point, label="", style=invis, width=0, height=0];
+    buyer_question [pos="175,538"];
+    buyer_reply    [pos="924,538"];
+    seller_question [pos="526,136"];
+
+    question:e -> classify:w;
+    classify:e -> score_gate:w;
+    score_gate:e -> status:w;
+    status:e -> status_gate:w;
+    status_gate:e -> send:w;
+    score_gate:s -> handoff:w [pos="e,590.72,322 451,420.2 451,387 451,353 451,322 495,322 538,322 584,322"];
+    status_gate:s -> handoff:n [pos="e,746,347.2 746,420.2 746,395 746,375 746,354"];
+    send:s -> merge:n;
+    handoff:e -> merge:w;
+    merge:s -> record:n;
+    record:e -> done:w;
+
+    record:w -> journal:e [style=dotted, arrowhead=vee];
+    journal:s -> feedback:n [style=dotted, arrowhead=none];
+
+    edge [style=dashed, color="#3976A8", dir=both, arrowtail=odot, arrowhead=onormal];
+    buyer_question -> question:n;
+    send:n -> buyer_reply;
+    handoff -> seller_question [pos="s,618,296.8 e,526,136 618,290 618,283.5 618,277 618,269 587,269 557,269 526,269 526,224 526,179 526,143"];
+}
+@enddot

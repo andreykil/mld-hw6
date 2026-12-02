@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Container>
+
+title C4 · Контейнеры — ассистент чата Ozon
+skinparam defaultFontName SansSerif
+
+System_Ext(chat, "Чат покупателя с продавцом", "Источник текста и контекста, канал ответа")
+System_Ext(refunds, "Система возвратов Ozon", "Источник статуса и доступного срока")
+Person(reviewer, "Специалист контроля качества", "Размечает выборку сообщений")
+System_Ext(ml_platform, "ML-платформа Ozon", "Обучает и проверяет классификатор")
+
+System_Boundary(assistant, "Ассистент чата Ozon") {
+    Container(reply, "Сервис ответа", "Go", "Ведёт процесс, запрашивает статус и публикует ответ либо оставляет вопрос продавцу")
+    Container(inference, "ML-сервис", "Python · FastAPI · scikit-learn", "Извлекает признаки из текста и определяет тему сообщения")
+    ContainerDb(models, "Хранилище моделей", "S3-совместимое хранилище", "Версионированный пакет классификации и указатель на активную версию")
+    ContainerDb(log, "Журнал ответов и разметки", "PostgreSQL", "Текст для проверки, результат классификации, исход и подтверждённая метка")
+    Container(review, "Панель разметки", "Python · FastAPI · HTML", "Показывает выборку и выдаёт проверенные метки")
+}
+
+Rel_D(chat, reply, "Передаёт текст и ID. Получает ответ или отметку о передаче продавцу", "HTTPS")
+Rel_U(reply, refunds, "Запрашивает статус и срок по ID возврата", "HTTPS API")
+Rel_R(reply, inference, "Передаёт текст, получает тему, оценку и версию", "HTTPS / JSON")
+Rel_R(inference, models, "Читает активную версию, TF-IDF и веса", "S3 API")
+Rel_D(reply, log, "Сохраняет обезличенный пример и исход", "SQL")
+Rel_L(review, log, "Читает выборку и сохраняет метки", "SQL")
+Rel_U(reviewer, review, "Проверяет темы сообщений", "HTTPS")
+Rel_L(ml_platform, review, "Забирает размеченные примеры", "HTTPS API")
+Rel_U(ml_platform, models, "Публикует пакет и обновляет указатель версии", "S3 API")
+Lay_R(chat, refunds)
+
+SHOW_LEGEND()
+@enduml
